@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/select"
 import { authClient } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
+import { uploadToImgBB } from "@/lib/imgbb"
 
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
 
@@ -119,14 +120,15 @@ async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     }
 
     // 3. Upload avatar to ImageBB
-    //const avatarUrl = await uploadToImgBB(formValues.avatar);
+    const imgUrl = await uploadToImgBB(formValues.avatar);
+    console.log("imgurl:",imgUrl)
 
     // 4. Register user using Better Auth
     const { data: result, error } = await authClient.signUp.email({
       name: formValues.name.trim(),
       email: formValues.email.trim().toLowerCase(),
       password: formValues.password,
-      //image: avatarUrl,
+      image: imgUrl,
 
       // Additional fields configured in Better Auth
       bloodGroup: formValues.bloodGroup,
