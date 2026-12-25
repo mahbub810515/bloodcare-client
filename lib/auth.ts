@@ -1,4 +1,4 @@
-import { betterAuth } from "better-auth"
+import { betterAuth, string } from "better-auth"
 import { MongoClient } from "mongodb"
 import { mongodbAdapter } from "@better-auth/mongo-adapter"
 
@@ -14,6 +14,23 @@ export const auth = betterAuth({
         defaultValue: "donor",
         input: true,
       },
+      bloodGroup: {
+        type: "string",
+        required: true,
+        defaultValue: "A+",
+        input: true,
+      },
+      district: {
+        type: "string",
+        required: true,
+        input: true,
+      },
+      upazila: {
+        type: "string",
+        required: true,
+        input: true,
+      },
+
     },
   },
   //...other options
