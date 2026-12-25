@@ -1,6 +1,7 @@
 import { Banner } from "@/components/banner"
 import { ContactSection } from "@/components/contact-section"
 import { FeaturedSection } from "@/components/featured-section"
+import { Footer } from "@/components/footer"
 import { Navbar } from "@/components/navbar"
 
 export default function Page() {
@@ -12,6 +13,7 @@ export default function Page() {
         <FeaturedSection />
         <ContactSection />
       </main>
+      <Footer />
     </div>
   )
 }
