@@ -1,4 +1,4 @@
-import { betterAuth, input } from "better-auth"
+import { betterAuth } from "better-auth"
 import { MongoClient } from "mongodb"
 import { mongodbAdapter } from "@better-auth/mongo-adapter"
 
@@ -9,12 +9,11 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       role: {
-        type: ["donor", "volunteer "],
+        type: ["donor", "volunteer", "admin"],
         required: true,
         defaultValue: "donor",
         input: true,
       },
-    
     },
   },
   //...other options
