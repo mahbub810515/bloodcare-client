@@ -1,4 +1,5 @@
 import { Banner } from "@/components/banner"
+import { FeaturedSection } from "@/components/featured-section"
 import { Navbar } from "@/components/navbar"
 
 export default function Page() {
@@ -7,6 +8,7 @@ export default function Page() {
       <Navbar />
       <main className="flex-1">
         <Banner />
+        <FeaturedSection />
       </main>
     </div>
   )
