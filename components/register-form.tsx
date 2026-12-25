@@ -49,6 +49,8 @@ import {
 import { authClient } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
 import { uploadToImgBB } from "@/lib/imgbb"
+import { toast } from "./ui/toast"
+import { success } from "better-auth"
 
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
 
@@ -90,73 +92,80 @@ export function RegisterForm() {
     reader.readAsDataURL(file)
   }
 
-async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-  event.preventDefault();
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
-  const formData = new FormData(event.currentTarget);
+    const formData = new FormData(event.currentTarget);
 
-  const formValues = {
-    name: String(formData.get("name") ?? ""),
-    email: String(formData.get("email") ?? ""),
-    avatar: formData.get("avatar") as File | null,
-    bloodGroup: String(formData.get("bloodGroup") ?? ""),
-    district: String(formData.get("district") ?? ""),
-    upazila: String(formData.get("upazila") ?? ""),
-    password: String(formData.get("password") ?? ""),
-    confirm_password: String(formData.get("confirm_password") ?? ""),
-  };
+    const formValues = {
+      name: String(formData.get("name") ?? ""),
+      email: String(formData.get("email") ?? ""),
+      avatar: formData.get("avatar") as File | null,
+      bloodGroup: String(formData.get("bloodGroup") ?? ""),
+      district: String(formData.get("district") ?? ""),
+      upazila: String(formData.get("upazila") ?? ""),
+      password: String(formData.get("password") ?? ""),
+      confirm_password: String(formData.get("confirm_password") ?? ""),
+    };
 
-  try {
-    // 1. Validate password
-    if (formValues.password !== formValues.confirm_password) {
-      console.error("Passwords do not match!");
-      return;
+    try {
+      // 1. Validate password
+      if (formValues.password !== formValues.confirm_password) {
+        console.error("Passwords do not match!");
+        return;
+      }
+
+      // 2. Validate avatar
+      if (!formValues.avatar || formValues.avatar.size === 0) {
+        console.error("Please upload your avatar!");
+        return;
+      }
+
+      // 3. Upload avatar to ImageBB
+      const imgUrl = await uploadToImgBB(formValues.avatar);
+
+
+      // 4. Register user using Better Auth
+      const { data: result, error } = await authClient.signUp.email({
+        name: formValues.name.trim(),
+        email: formValues.email.trim().toLowerCase(),
+        password: formValues.password,
+        image: imgUrl,
+
+        // Additional fields configured in Better Auth
+        bloodGroup: formValues.bloodGroup,
+        district: formValues.district,
+        upazila: formValues.upazila,
+
+        callbackURL: "/",
+      });
+
+      // 5. Handle errors
+      if (error) {
+        toast.add({
+          title: "Registration failed!",
+          description: "Registration failed! please try again",
+        })
+        return;
+      }
+
+      toast.add({
+        title: "Registration success!",
+        description: "Account created successfully!",
+      })
+
+
+      // 6. Redirect after successful registration
+      router.push("/");
+      router.refresh();
+
+    } catch (error) {
+      toast.add({
+        title: "Registration failed!",
+        description: "Registration failed! please try again",
+      })
     }
-
-    // 2. Validate avatar
-    if (!formValues.avatar || formValues.avatar.size === 0) {
-      console.error("Please upload your avatar!");
-      return;
-    }
-
-    // 3. Upload avatar to ImageBB
-    const imgUrl = await uploadToImgBB(formValues.avatar);
-    console.log("imgurl:",imgUrl)
-
-    // 4. Register user using Better Auth
-    const { data: result, error } = await authClient.signUp.email({
-      name: formValues.name.trim(),
-      email: formValues.email.trim().toLowerCase(),
-      password: formValues.password,
-      image: imgUrl,
-
-      // Additional fields configured in Better Auth
-      bloodGroup: formValues.bloodGroup,
-      district: formValues.district,
-      upazila: formValues.upazila,
-
-      callbackURL: "/",
-    });
-
-    // 5. Handle errors
-    if (error) {
-      console.error(error.message || "Registration failed!");
-      return;
-    }
-
-    console.log("Account created successfully!");
-
-    console.log("Registered user:", result);
-
-    // 6. Redirect after successful registration
-    router.push("/");
-    router.refresh();
-
-  } catch (error) {
-    console.error("Registration error:", error);
-    console.error("Something went wrong!");
   }
-}
 
   return (
     <Card className="rounded-3xl border-border/60 bg-card/80 py-0 shadow-2xl ring-1 shadow-red-950/5 ring-border/60 backdrop-blur-xl">
