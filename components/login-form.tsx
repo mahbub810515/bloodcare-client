@@ -24,20 +24,53 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
+import { toast } from "./ui/toast"
+import { authClient } from "@/lib/auth-client"
+import { useRouter } from "next/navigation"
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
+  const router = useRouter();
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
     const formData = new FormData(event.currentTarget)
-    const data = {
+    const values = {
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
     }
 
-    console.log(data)
+    try {
+      // TODO: wire up Better Auth sign-in here
+      const { data, error } = await authClient.signIn.email({
+        email: values.email.trim().toLowerCase() as string, // required, The email address of the user.
+        password: values.password as string, // required, The password of the user. It should be at least 8 characters long and max 128 by default.
+        rememberMe: true, // If false, the user will be signed out when the browser is closed. (optional) (default: true)
+        callbackURL: "/", // An optional URL to redirect to after the user signs in. (optional)
+      })
+
+      toast.add({
+        title: `hello,${values.email}`,
+        description: "sign-in successfull",
+      })
+      router.push("/")
+      router.refresh()
+    } catch (error) {
+      toast.add({
+        title: "Sign-in failded!",
+        description: "sign-in is not successfull!! please try again",
+      })
+
+    } finally {
+        toast.add({
+        title: "Sign-in failded!",
+        description: "something went worng!! please try again",
+      })
+
+    }
+
+
   }
 
   return (
