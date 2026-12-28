@@ -14,6 +14,12 @@ export const auth = betterAuth({
         defaultValue: "donor",
         input: true,
       },
+      status: {
+        type: ["active", "blocked"],
+        required: false,
+        defaultValue: "active",
+        input: false,
+      },
       bloodGroup: {
         type: "string",
         required: true,

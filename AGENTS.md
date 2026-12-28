@@ -5,14 +5,22 @@
 - UI is shadcn `base-nova` built on Base UI (`@base-ui/react`), not Radix. `components.json` is authoritative (RSC, neutral base, lucide icons, `@/components`, `@/components/ui`, `@/lib`, `@/hooks` aliases). Add primitives with `npx shadcn@latest add <name>`.
 - `cn` is the standalone `cn` package (clsx + tailwind-merge replacement), re-exported from `lib/utils.ts`; generated `components/ui/*` import it directly from `"cn"`.
 - Tailwind v4 tokens live in `app/globals.css` (`@theme inline`, `:root`, `.dark`); there is no `tailwind.config.*`. Prettier sorts classes against that stylesheet and `cn`/`cva`.
-- `@/*` resolves to repo root. App is still a skeleton: `app/layout.tsx` (Geist fonts + `ThemeProvider`, `d` hotkey toggles theme outside inputs), placeholder `app/page.tsx`. No auth, API, DB, env files, or tests exist yet.
+- `@/*` resolves to repo root. Implemented so far: public home (`app/page.tsx` + `components/{navbar,banner,featured-section,contact-section,footer}.tsx`), `/login` and `/register` pages with client forms, Better Auth, ImgBB upload route, `data/{districts,upazilas}.json`, and the `/dashboard*` routes with protected APIs (`/api/users*`, `/api/donation-requests*`, `/api/stats`). No tests. Remaining assignment routes (`/search`, public `/donation-requests*`, `/funding`, chatbot) do not exist yet.
+- Root layout has Geist fonts + `ThemeProvider` (next-themes, `d` hotkey toggles theme outside inputs) + `Toaster` (`components/ui/toast.tsx`). Toasts use `toast.add({ title, description })`.
 - `CLAUDE.md` just contains `@AGENTS.md`.
-- `.env*` is gitignored; put config/API secrets in `.env.local` and never commit them.
+- `.env*` is gitignored; a local `.env` exists. Env vars the code reads: `MONGODB_URI`, `IMGBB_API_KEY`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_BASE_URL`, `BETTER_AUTH_SERVER_URL`, and `NEXT_PUBLIC_BETTER_AUTH_URL` (auth client uses `NEXT_PUBLIC_BETTER_AUTH_URL ?? BETTER_AUTH_BASE_URL`). Never commit secrets.
+
+## Auth & upload wiring
+- `lib/auth.ts` (Better Auth + `@better-auth/mongo-adapter`, hardcoded DB name `"bloodcare"`, email+password enabled) adds user fields `role` (`["donor","volunteer","admin"]`, default `"donor"`), `status` (`["active","blocked"]`, default `"active"`, `input: false`, `required: false`), `bloodGroup` (default `"A+"`), `district`, `upazila`; the last three are `required: true`. Existing users missing `status` default to active in serializers. Handler is `app/api/auth/[...all]/route.ts` (`toNextJsHandler`).
+- Client: `lib/auth-client.ts` exports `signIn`, `signUp`, `signOut`, `useSession` with `inferAdditionalFields<typeof auth>()`; forms use `authClient.signIn.email` / `signUp.email` and `router.refresh()` after auth changes.
+- Avatar flow: `lib/imgbb.ts` `uploadToImgBB(file)` POSTs `FormData` field `image` to `/api/upload` and expects `{ imageUrl }`. `app/api/upload/route.ts` requires `IMGBB_API_KEY`, validates `image/*` <=5 MB, 60s timeout; returns 500 if key missing, 502 for upstream/timeout. ImgBB is called server-side, not from the browser.
+- `config/db.ts` is a separate plain `MongoClient` helper (`getDb()`, cached client promise) not used by `lib/auth.ts`; dashboard APIs use it with collections `user`, `donationRequests`, and `funding` (stats sums `amount`, returns 0 if absent).
+- Forms: `components/login-form.tsx` (known issue: `finally` always fires a failure toast) and `components/register-form.tsx` (selects use `data/districts.json` and `data/upazilas.json` joined by `district_id === district.id`, but store the `name` values; avatar preview is local before upload).
 
 ## Commands
 - `npm run dev` / `npm run build` / `npm start`
 - `npm run typecheck` -> `tsc --noEmit` (passes on baseline)
-- `npm run lint` -> ESLint 10 flat config. Baseline fails with 2 pre-existing `react-hooks/set-state-in-effect` errors in generated files: `components/ui/carousel.tsx:98` and `hooks/use-mobile.ts:14`. Treat only new errors as regressions; don't fix unrelated generated files.
+- `npm run lint` -> ESLint 10 flat config. Baseline fails with 2 pre-existing `react-hooks/set-state-in-effect` errors in generated files: `components/ui/carousel.tsx:98` and `hooks/use-mobile.ts:14`, plus warnings (e.g. unused `string` import in `lib/auth.ts`). Treat only new errors as regressions; don't fix unrelated generated files.
 - `npm run format` -> Prettier on `**/*.{ts,tsx}` only (no semicolons, double quotes, 80 cols, es5 trailing commas, LF); JSON/CSS/MD are not covered.
 - No test runner exists; verify with `npm run typecheck` and `npm run lint`.
 - Use npm (`package-lock.json`); environment is Windows PowerShell.
@@ -30,10 +38,10 @@
 - Request form fields: requester name/email (readonly), recipient name, recipient district, recipient upazila, hospital name, full address line, blood group (`A+, A-, B+, B-, AB+, AB-, O+, O-`), donation date, donation time, request message; status is created as `pending` with no status input.
 - Statuses: `pending`, `inprogress`, `done`, `canceled`. Request tables show recipient name, recipient location (district/upazila), date, time, blood group, status, donor name/email while `inprogress`, and Edit/Delete (confirm modal)/View actions, with pagination and status filter. Done/Cancel buttons are shown only while `inprogress` and hidden after transition.
 - Permissions: donor manages only own requests (create/edit/delete/done/cancel); admin manages all requests and all users (block/unblock, make volunteer, make admin); volunteer sees all requests with filters but may only update status.
-- District/upazila data comes from `nuhil/bangladesh-geocode`.
+- District/upazila data comes from `nuhil/bangladesh-geocode`; it is vendored in `data/districts.json` (`{id,name}`) and `data/upazilas.json` (`{id,district_id,name}`), not installed as a package.
 - Required extra: AI blood-donation chatbot (eligibility, preparation, process, aftercare) with a "consult a healthcare professional" disclaimer. Optional: framer-motion/AOS, PDF export of search results, daily/weekly/monthly request charts.
 - UI brief: consistent heading/button styles, equal-height grid cards, readable spacing, responsive mobile/tablet/desktop, semantic light/dark tokens; use the new X logo (not old Twitter bird).
-- Grading: at least 20 meaningful client commits (12 server) with descriptive messages; replace the template `README.md` with project name, purpose, live URL, key features, and npm packages; no CORS/404/504 errors in production; no errors reloading any route; logged-in users must not be redirected to login when reloading private routes.
+- Grading: at least 20 meaningful client commits (12 server) with descriptive messages; replace the template `README.md` (still the Next.js template) with project name, purpose, live URL, key features, and npm packages; no CORS/404/504 errors in production; no errors reloading any route; logged-in users must not be redirected to login when reloading private routes.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
