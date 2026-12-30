@@ -5,11 +5,7 @@ import { Bot, Droplet, Loader2, MessageCircle, Send, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import type {
-  ChatMessage,
-  ChatbotRequest,
-  ChatbotResponse,
-} from "@/lib/types"
+import type { ChatMessage, ChatbotRequest, ChatbotResponse } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 type UiMessage = ChatMessage & { id: string }
@@ -23,11 +19,9 @@ const WELCOME_MESSAGE: UiMessage = {
 
 const SUGGESTED_QUESTIONS = [
   "Who can donate blood?",
-  "How should I prepare before donating?",
+  "How should I prepare for blood donation?",
   "What happens during blood donation?",
-  "What should I do after donating?",
-  "Which blood groups are compatible?",
-  "How often can I donate blood?",
+  "What should I do after donating blood?",
 ]
 
 function createMessageId(prefix: string) {
@@ -89,8 +83,7 @@ export function Chatbot() {
       })
 
       const body = (await response.json().catch(() => null)) as
-        | (Partial<ChatbotResponse> & { message?: string })
-        | null
+        (Partial<ChatbotResponse> & { message?: string }) | null
 
       if (!response.ok) {
         throw new Error(
@@ -162,7 +155,7 @@ export function Chatbot() {
               <h2 className="text-sm font-bold">BloodCare Assistant</h2>
               <p className="mt-0.5 flex items-center gap-1.5 text-xs text-white/80">
                 <span className="size-1.5 rounded-full bg-emerald-300" />
-                Blood donation help
+                Online
               </p>
             </div>
             <Button
@@ -269,11 +262,7 @@ export function Chatbot() {
                 disabled={sending || !input.trim()}
                 className="size-11 shrink-0 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 text-white shadow-lg shadow-red-600/20 hover:from-rose-500 hover:to-red-500"
               >
-                {sending ? (
-                  <Loader2 className="animate-spin" />
-                ) : (
-                  <Send />
-                )}
+                {sending ? <Loader2 className="animate-spin" /> : <Send />}
               </Button>
             </form>
             <p className="mt-2 text-center text-[11px] leading-relaxed text-muted-foreground">
