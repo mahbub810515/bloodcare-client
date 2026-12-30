@@ -7,6 +7,7 @@ import {
   Droplet,
   HandHeart,
   PlusCircle,
+  ReceiptText,
   UsersRound,
   Wallet,
 } from "lucide-react"
@@ -47,7 +48,8 @@ export default function DashboardHomePage() {
     return (
       <div className="space-y-6">
         <Skeleton className="h-32 w-full rounded-3xl" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Skeleton className="h-36 rounded-3xl" />
           <Skeleton className="h-36 rounded-3xl" />
           <Skeleton className="h-36 rounded-3xl" />
           <Skeleton className="h-36 rounded-3xl" />
@@ -203,7 +205,7 @@ export default function DashboardHomePage() {
             </Alert>
           ) : null}
 
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <DashboardStatCard
               title="Total Donors"
               value={stats.stats?.totalDonors ?? 0}
@@ -217,9 +219,17 @@ export default function DashboardHomePage() {
               value={stats.stats?.totalFunding ?? 0}
               icon={Wallet}
               tone="emerald"
-              description="Contributions raised through the platform"
+              description="Verified paid contributions through the platform"
               loading={stats.loading}
               valueFormatter={(value) => formatCurrency(Number(value))}
+            />
+            <DashboardStatCard
+              title="Funding Transactions"
+              value={stats.stats?.totalFundingTransactions ?? 0}
+              icon={ReceiptText}
+              tone="emerald"
+              description="Successful paid funding transactions"
+              loading={stats.loading}
             />
             <DashboardStatCard
               title="Total Blood Donation Requests"

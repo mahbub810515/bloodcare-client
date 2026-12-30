@@ -10,7 +10,12 @@ import {
   type UserRole,
   type UserStatus,
 } from "@/lib/constants"
-import type { DonationRequestPayload, ProfilePayload } from "@/lib/types"
+import type {
+  ChatMessage,
+  DonationRequestPayload,
+  DonorSearchFilters,
+  ProfilePayload,
+} from "@/lib/types"
 
 type ValidationResult<T> = { data: T; error?: never } | { data?: never; error: string }
 
@@ -149,6 +154,76 @@ export function validateDonationRequestPayload(
       message: String(input.message).trim(),
     },
   }
+}
+
+export function validateDonorSearchFilters(input: {
+  bloodGroup: unknown
+  district: unknown
+  upazila: unknown
+}): ValidationResult<DonorSearchFilters> {
+  if (!isValidBloodGroup(input.bloodGroup)) {
+    return { error: "Please select a valid blood group" }
+  }
+
+  const district =
+    typeof input.district === "string" ? input.district.trim() : ""
+  if (!district) return { error: "Please select a valid district" }
+
+  const upazila =
+    typeof input.upazila === "string" ? input.upazila.trim() : ""
+  if (!upazila) return { error: "Please select a valid upazila" }
+
+  const locationError = validateLocation(district, upazila)
+  if (locationError) return { error: locationError }
+
+  return {
+    data: {
+      bloodGroup: input.bloodGroup,
+      district,
+      upazila,
+    },
+  }
+}
+
+export function validateChatbotPayload(
+  input: unknown
+): ValidationResult<ChatMessage[]> {
+  if (!isRecord(input)) return { error: "Invalid request body" }
+
+  const rawMessages = input.messages
+  if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
+    return { error: "At least one message is required" }
+  }
+  if (rawMessages.length > 30) {
+    return { error: "Too many messages in the conversation" }
+  }
+
+  const messages: ChatMessage[] = []
+  for (const rawMessage of rawMessages) {
+    if (!isRecord(rawMessage)) {
+      return { error: "Invalid chat message" }
+    }
+    if (rawMessage.role !== "user" && rawMessage.role !== "assistant") {
+      return { error: "Invalid chat role" }
+    }
+    if (typeof rawMessage.content !== "string") {
+      return { error: "Invalid chat message content" }
+    }
+    const content = rawMessage.content.trim()
+    if (!content) {
+      return { error: "Chat message cannot be empty" }
+    }
+    if (content.length > 2000) {
+      return { error: "Chat message must be 2000 characters or fewer" }
+    }
+    messages.push({ role: rawMessage.role, content })
+  }
+
+  if (messages[messages.length - 1]?.role !== "user") {
+    return { error: "The last message must be from the user" }
+  }
+
+  return { data: messages }
 }
 
 export function validateProfilePayload(

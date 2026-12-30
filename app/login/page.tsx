@@ -26,7 +26,16 @@ const highlights = [
   },
 ]
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ callbackUrl?: string | string[] }>
+}) {
+  const params = await searchParams
+  const callbackUrl = Array.isArray(params.callbackUrl)
+    ? params.callbackUrl[0]
+    : params.callbackUrl
+
   return (
     <div className="relative min-h-svh overflow-hidden bg-background">
       <Navbar />
@@ -94,7 +103,7 @@ export default function LoginPage() {
         </aside>
 
         <section className="flex flex-col gap-5">
-          <LoginForm />
+          <LoginForm callbackUrl={callbackUrl} />
           <p className="text-center text-sm text-muted-foreground">
             Don&apos;t have an account?{" "}
             <Link

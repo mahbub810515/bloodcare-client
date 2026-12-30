@@ -12,9 +12,11 @@ import {
   LogIn,
   LogOut,
   Menu,
+  Search,
   UserPlus,
 } from "lucide-react"
 
+import { clearAuthToken } from "@/lib/auth-token"
 import { signOut, useSession } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -37,6 +39,7 @@ import {
 } from "@/components/ui/sheet"
 
 const publicLinks = [
+  { href: "/search", label: "Search Donors", icon: Search },
   {
     href: "/donation-requests",
     label: "Donation Requests",
@@ -45,6 +48,7 @@ const publicLinks = [
 ]
 
 const memberLinks = [
+  { href: "/search", label: "Search Donors", icon: Search },
   {
     href: "/donation-requests",
     label: "Donation Requests",
@@ -159,6 +163,7 @@ export function Navbar() {
     try {
       await signOut()
     } finally {
+      clearAuthToken()
       setSigningOut(false)
       setMobileOpen(false)
       router.replace("/")

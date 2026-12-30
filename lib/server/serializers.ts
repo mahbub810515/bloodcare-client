@@ -10,7 +10,7 @@ import {
   type UserRole,
   type UserStatus,
 } from "@/lib/constants"
-import type { DonationRequest, User } from "@/lib/types"
+import type { DonationRequest, PublicDonor, User } from "@/lib/types"
 
 export type UserDocument = {
   _id: ObjectId
@@ -94,6 +94,18 @@ export function serializeUser(doc: UserDocument): User {
     upazila: doc.upazila ?? "",
     createdAt: toIso(doc.createdAt),
     updatedAt: toIso(doc.updatedAt),
+  }
+}
+
+export function serializePublicDonor(doc: UserDocument): PublicDonor {
+  return {
+    id: doc._id.toString(),
+    name: doc.name ?? "",
+    image: doc.image ?? null,
+    bloodGroup: normalizeBloodGroup(doc.bloodGroup),
+    district: doc.district ?? "",
+    upazila: doc.upazila ?? "",
+    available: normalizeStatus(doc.status) === "active",
   }
 }
 

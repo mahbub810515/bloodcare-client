@@ -2,7 +2,7 @@ import Link from "next/link"
 import { ArrowUpRight, Droplet, HeartPulse, Mail, Phone } from "lucide-react"
 
 const quickLinks = [
-  { label: "Find Donors", href: "/donors" },
+  { label: "Find Donors", href: "/search" },
   { label: "Donation Requests", href: "/donation-requests" },
   { label: "Funding", href: "/funding" },
   { label: "Contact Us", href: "/#contact" },

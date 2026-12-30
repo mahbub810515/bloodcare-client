@@ -34,6 +34,7 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { clearAuthToken } from "@/lib/auth-token"
 import { signOut } from "@/lib/auth-client"
 import type { UserRole } from "@/lib/constants"
 import { getInitials } from "@/lib/format"
@@ -119,6 +120,7 @@ export function DashboardSidebar({ user }: { user: User }) {
     try {
       await signOut()
     } finally {
+      clearAuthToken()
       setSigningOut(false)
       setOpenMobile(false)
       router.replace("/")

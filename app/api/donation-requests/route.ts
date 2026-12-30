@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { ObjectId, type Filter } from "mongodb"
 
 import { getDb } from "@/config/db"
-import { getAuthUser, jsonError } from "@/lib/api-auth"
+import { jsonError, withAuth } from "@/lib/api-auth"
 import {
   serializeDonationRequest,
   type DonationRequestDocument,
@@ -15,11 +15,8 @@ function parsePositiveInt(value: string | null, fallback: number) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
 }
 
-export async function GET(request: NextRequest) {
+export const GET = withAuth(async (request, { user }) => {
   try {
-    const user = await getAuthUser()
-    if (!user) return jsonError("Unauthorized", 401)
-
     const searchParams = request.nextUrl.searchParams
     const all = searchParams.get("all") === "true"
     const status = searchParams.get("status")
@@ -72,12 +69,10 @@ export async function GET(request: NextRequest) {
     console.error("Failed to fetch donation requests:", error)
     return jsonError("Failed to load donation requests", 500)
   }
-}
+})
 
-export async function POST(request: NextRequest) {
+export const POST = withAuth(async (request, { user }) => {
   try {
-    const user = await getAuthUser()
-    if (!user) return jsonError("Unauthorized", 401)
     if (user.status === "blocked") {
       return jsonError(
         "Your account is blocked. You cannot create donation requests.",
@@ -132,4 +127,4 @@ export async function POST(request: NextRequest) {
     console.error("Failed to create donation request:", error)
     return jsonError("Failed to create donation request", 500)
   }
-}
+})

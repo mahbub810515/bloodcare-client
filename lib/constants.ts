@@ -24,3 +24,6 @@ export const DONATION_STATUSES = [
   "canceled",
 ] as const
 export type DonationStatus = (typeof DONATION_STATUSES)[number]
+
+export const PAID_PAYMENT_STATUSES = ["paid", "success", "succeeded"] as const
+export type PaymentStatus = "pending" | "paid" | "failed" | "success"

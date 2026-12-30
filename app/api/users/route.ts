@@ -1,19 +1,12 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import type { Filter } from "mongodb"
 
 import { getDb } from "@/config/db"
-import { getAuthUser, jsonError } from "@/lib/api-auth"
-import {
-  serializeUser,
-  type UserDocument,
-} from "@/lib/server/serializers"
+import { jsonError, withAdmin } from "@/lib/api-auth"
+import { serializeUser, type UserDocument } from "@/lib/server/serializers"
 
-export async function GET(request: NextRequest) {
+export const GET = withAdmin(async (request) => {
   try {
-    const user = await getAuthUser()
-    if (!user) return jsonError("Unauthorized", 401)
-    if (user.role !== "admin") return jsonError("Forbidden", 403)
-
     const status = request.nextUrl.searchParams.get("status") ?? "all"
     if (!["all", "active", "blocked"].includes(status)) {
       return jsonError("Invalid status filter", 400)
@@ -38,4 +31,4 @@ export async function GET(request: NextRequest) {
     console.error("Failed to fetch users:", error)
     return jsonError("Failed to load users", 500)
   }
-}
+})

@@ -1,30 +1,19 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 
 import { getDb } from "@/config/db"
-import { getAuthUser, jsonError, parseObjectId } from "@/lib/api-auth"
+import { jsonError, parseObjectId, withAuth } from "@/lib/api-auth"
 import {
   serializeUser,
   type UserDocument,
 } from "@/lib/server/serializers"
 import { validateProfilePayload } from "@/lib/validation"
 
-export async function GET() {
+export const GET = withAuth(async (_request, { user }) => {
+  return NextResponse.json({ data: user })
+})
+
+export const PATCH = withAuth(async (request, { user }) => {
   try {
-    const user = await getAuthUser()
-    if (!user) return jsonError("Unauthorized", 401)
-
-    return NextResponse.json({ data: user })
-  } catch (error) {
-    console.error("Failed to fetch profile:", error)
-    return jsonError("Failed to load profile", 500)
-  }
-}
-
-export async function PATCH(request: NextRequest) {
-  try {
-    const user = await getAuthUser()
-    if (!user) return jsonError("Unauthorized", 401)
-
     let body: unknown
     try {
       body = await request.json()
@@ -68,4 +57,4 @@ export async function PATCH(request: NextRequest) {
     console.error("Failed to update profile:", error)
     return jsonError("Failed to update profile", 500)
   }
-}
+})

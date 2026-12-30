@@ -1,6 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google"
 
 import "./globals.css"
+import { Chatbot } from "@/components/chatbot/chatbot"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/toast";
@@ -26,6 +27,7 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           {children}
+          <Chatbot />
           <Toaster/>
           </ThemeProvider>
       </body>

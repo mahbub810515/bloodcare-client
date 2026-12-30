@@ -26,11 +26,18 @@ import {
 } from "@/components/ui/input-group"
 import { toast } from "./ui/toast"
 import { authClient } from "@/lib/auth-client"
+import { clearAuthToken } from "@/lib/auth-token"
 import { useRouter } from "next/navigation"
 
-export function LoginForm() {
+function getSafeCallbackUrl(value?: string) {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/"
+  return value
+}
+
+export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
   const [showPassword, setShowPassword] = useState(false)
-  const router = useRouter();
+  const router = useRouter()
+  const redirectTo = getSafeCallbackUrl(callbackUrl)
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -42,35 +49,34 @@ export function LoginForm() {
     }
 
     try {
-      // TODO: wire up Better Auth sign-in here
-      const { data, error } = await authClient.signIn.email({
-        email: values.email.trim().toLowerCase() as string, // required, The email address of the user.
-        password: values.password as string, // required, The password of the user. It should be at least 8 characters long and max 128 by default.
-        rememberMe: true, // If false, the user will be signed out when the browser is closed. (optional) (default: true)
-        callbackURL: "/", // An optional URL to redirect to after the user signs in. (optional)
+      const { error } = await authClient.signIn.email({
+        email: values.email.trim().toLowerCase(),
+        password: values.password,
+        rememberMe: true,
+        callbackURL: redirectTo,
       })
 
-      toast.add({
-        title: `hello,${values.email}`,
-        description: "sign-in successfull",
-      })
-      router.push("/")
-      router.refresh()
-    } catch (error) {
-      toast.add({
-        title: "Sign-in failded!",
-        description: "sign-in is not successfull!! please try again",
-      })
-
-    } finally {
+      if (error) {
         toast.add({
-        title: "Sign-in failded!",
-        description: "something went worng!! please try again",
+          title: "Sign-in failed",
+          description: error.message || "Invalid email or password.",
+        })
+        return
+      }
+
+      clearAuthToken()
+      toast.add({
+        title: "Welcome back",
+        description: "You are signed in successfully.",
       })
-
+      router.replace(redirectTo)
+      router.refresh()
+    } catch {
+      toast.add({
+        title: "Sign-in failed",
+        description: "Something went wrong. Please try again.",
+      })
     }
-
-
   }
 
   return (
