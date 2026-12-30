@@ -1,10 +1,11 @@
+"use server"
+
 import { ApiError, GoogleGenAI } from "@google/genai"
-import { NextRequest, NextResponse } from "next/server"
+import { headers } from "next/headers"
 
-import type { ChatMessage } from "@/lib/types"
+import { toActionError } from "@/lib/server/api"
+import type { ActionResult, ChatMessage } from "@/lib/types"
 import { validateChatbotPayload } from "@/lib/validation"
-
-export const maxDuration = 30
 
 const MAX_HISTORY_MESSAGES = 16
 const REQUEST_TIMEOUT_MS = 30_000
@@ -42,13 +43,14 @@ type RateLimitEntry = {
 
 const rateLimitStore = new Map<string, RateLimitEntry>()
 
-function getClientKey(request: NextRequest): string {
-  const forwardedFor = request.headers.get("x-forwarded-for")
+async function getClientKey(): Promise<string> {
+  const requestHeaders = await headers()
+  const forwardedFor = requestHeaders.get("x-forwarded-for")
   if (forwardedFor) {
     const first = forwardedFor.split(",")[0]?.trim()
     if (first) return first
   }
-  return request.headers.get("x-real-ip")?.trim() || "unknown"
+  return requestHeaders.get("x-real-ip")?.trim() || "unknown"
 }
 
 function checkRateLimit(key: string): boolean {
@@ -116,106 +118,92 @@ function toGeminiContents(messages: ChatMessage[]) {
   }))
 }
 
-export async function POST(request: NextRequest) {
-  if (!checkRateLimit(getClientKey(request))) {
-    return NextResponse.json(
-      {
-        message:
+export async function sendChatMessage(
+  messages: ChatMessage[]
+): Promise<ActionResult<{ reply: string }>> {
+  try {
+    if (!checkRateLimit(await getClientKey())) {
+      return {
+        success: false,
+        error:
           "You are sending messages too quickly. Please wait a moment and try again.",
-      },
-      { status: 429 }
-    )
-  }
+        status: 429,
+      }
+    }
 
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json(
-      { message: "Invalid request body" },
-      { status: 400 }
-    )
-  }
+    const result = validateChatbotPayload({ messages })
+    if (result.error || !result.data) {
+      return {
+        success: false,
+        error: result.error || "Invalid request body",
+        status: 400,
+      }
+    }
 
-  const result = validateChatbotPayload(body)
-  if (result.error || !result.data) {
-    return NextResponse.json(
-      { message: result.error || "Invalid request body" },
-      { status: 400 }
-    )
-  }
-
-  const apiKey = process.env.GEMINI_API_KEY?.trim()
-  if (!apiKey) {
-    return NextResponse.json(
-      {
-        message:
+    const apiKey = process.env.GEMINI_API_KEY?.trim()
+    if (!apiKey) {
+      return {
+        success: false,
+        error:
           "The BloodCare assistant is not configured yet. Please ask the site administrator to set the Gemini API key.",
-      },
-      { status: 503 }
-    )
-  }
+        status: 503,
+      }
+    }
 
-  const history = result.data.slice(-MAX_HISTORY_MESSAGES)
-  const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite"
+    const history = result.data.slice(-MAX_HISTORY_MESSAGES)
+    const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite"
 
-  try {
-    const response = await getGenAi(apiKey).models.generateContent({
-      model,
-      contents: toGeminiContents(history),
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        temperature: 0.4,
-        maxOutputTokens: 320,
-        httpOptions: { timeout: REQUEST_TIMEOUT_MS },
-      },
-    })
+    try {
+      const response = await getGenAi(apiKey).models.generateContent({
+        model,
+        contents: toGeminiContents(history),
+        config: {
+          systemInstruction: SYSTEM_INSTRUCTION,
+          temperature: 0.4,
+          maxOutputTokens: 320,
+          httpOptions: { timeout: REQUEST_TIMEOUT_MS },
+        },
+      })
 
-    const reply = response.text?.trim()
-    if (!reply) {
-      return NextResponse.json(
-        {
-          message:
+      const reply = response.text?.trim()
+      if (!reply) {
+        return {
+          success: false,
+          error:
             "The assistant could not generate a response. Please try again.",
-        },
-        { status: 502 }
-      )
-    }
+          status: 502,
+        }
+      }
 
-    return NextResponse.json({ data: { reply } })
-  } catch (error) {
-    console.error("Chatbot request failed:", error)
+      return { success: true, data: { reply } }
+    } catch (error) {
+      console.error("Chatbot request failed:", error)
 
-    if (isRateLimitError(error)) {
-      return NextResponse.json(
-        {
-          message:
+      if (isRateLimitError(error)) {
+        return {
+          success: false,
+          error:
             "The assistant is receiving too many requests right now. Please try again in a moment.",
-        },
-        { status: 429 }
-      )
-    }
+          status: 429,
+        }
+      }
 
-    if (isTimeoutError(error)) {
-      return NextResponse.json(
-        {
-          message: "The assistant took too long to respond. Please try again.",
-        },
-        { status: 504 }
-      )
-    }
+      if (isTimeoutError(error)) {
+        return {
+          success: false,
+          error: "The assistant took too long to respond. Please try again.",
+          status: 504,
+        }
+      }
 
-    const status = error instanceof ApiError ? error.status : undefined
-    if (status === 400 || status === 401 || status === 403 || status === 404) {
-      console.error("Gemini API configuration error, status:", status)
-    }
-
-    return NextResponse.json(
-      {
-        message:
+      return {
+        success: false,
+        error:
           "The assistant is temporarily unavailable. Please try again later.",
-      },
-      { status: 502 }
-    )
+        status: 502,
+      }
+    }
+  } catch (error) {
+    return toActionError(error)
   }
 }

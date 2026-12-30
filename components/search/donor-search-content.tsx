@@ -36,10 +36,10 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DonorCard } from "@/components/search/donor-card"
+import { searchDonors } from "@/lib/actions/users"
 import { BLOOD_GROUPS } from "@/lib/constants"
 import type {
   DonorSearchFilters,
-  DonorSearchResponse,
   PublicDonor,
 } from "@/lib/types"
 import { isValidBloodGroup } from "@/lib/validation"
@@ -87,29 +87,15 @@ export function DonorSearchContent() {
     setSearchState({ status: "loading", filters })
 
     try {
-      const params = new URLSearchParams({
-        bloodGroup: filters.bloodGroup,
-        district: filters.district,
-        upazila: filters.upazila,
-      })
-      const response = await fetch(
-        `/api/donors/search?${params.toString()}`,
-        { cache: "no-store" }
-      )
-      const body = (await response.json().catch(() => null)) as
-        | (Partial<DonorSearchResponse> & { message?: string })
-        | null
-
-      if (!response.ok) {
-        throw new Error(body?.message || "Failed to load donors")
+      const result = await searchDonors(filters)
+      if (!result.success) {
+        throw new Error(result.error)
       }
-
-      const donors = Array.isArray(body?.data) ? body.data : []
       setSearchState({
         status: "success",
         filters,
-        donors,
-        total: typeof body?.total === "number" ? body.total : donors.length,
+        donors: result.data.data,
+        total: result.data.total,
       })
     } catch (error) {
       setSearchState({

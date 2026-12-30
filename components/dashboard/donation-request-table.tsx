@@ -24,7 +24,10 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
 import { DeleteConfirmationDialog } from "@/components/dashboard/delete-confirmation-dialog"
 import { DonationStatusBadge } from "@/components/dashboard/donation-status-badge"
-import { apiSend } from "@/lib/api-client"
+import {
+  deleteDonationRequest,
+  updateDonationRequestStatus,
+} from "@/lib/actions/donations"
 import type { DonationStatus, UserRole } from "@/lib/constants"
 import { formatDate, formatTime } from "@/lib/format"
 import type { DonationRequest } from "@/lib/types"
@@ -58,11 +61,13 @@ export function DonationRequestTable({
   async function handleStatusChange() {
     if (!statusTarget) return
     try {
-      await apiSend(
-        `/api/donation-requests/${statusTarget.request.id}`,
-        "PATCH",
-        { status: statusTarget.status }
+      const result = await updateDonationRequestStatus(
+        statusTarget.request.id,
+        statusTarget.status
       )
+      if (!result.success) {
+        throw new Error(result.error)
+      }
       toast.add({
         title:
           statusTarget.status === "done"
@@ -84,7 +89,10 @@ export function DonationRequestTable({
   async function handleDelete() {
     if (!deleteTarget) return
     try {
-      await apiSend(`/api/donation-requests/${deleteTarget.id}`, "DELETE")
+      const result = await deleteDonationRequest(deleteTarget.id)
+      if (!result.success) {
+        throw new Error(result.error)
+      }
       toast.add({
         title: "Request deleted",
         description: `The request for ${deleteTarget.recipientName} was deleted.`,

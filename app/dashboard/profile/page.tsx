@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ProfileForm } from "@/components/dashboard/profile-form"
-import { apiFetch } from "@/lib/api-client"
+import { getCurrentUser } from "@/lib/actions/users"
 import { useSession } from "@/lib/auth-client"
 import { toDashboardUser } from "@/lib/session-user"
 import type { User } from "@/lib/types"
@@ -23,20 +23,16 @@ export default function ProfilePage() {
   useEffect(() => {
     let active = true
 
-    apiFetch<{ data: User }>("/api/users/me")
-      .then((result) => {
-        if (!active) return
+    getCurrentUser().then((result) => {
+      if (!active) return
+      if (result.success) {
         setProfile(result.data)
         setError(null)
-        setLoading(false)
-      })
-      .catch((err: unknown) => {
-        if (!active) return
-        setError(
-          err instanceof Error ? err.message : "Failed to load your profile"
-        )
-        setLoading(false)
-      })
+      } else {
+        setError(result.error)
+      }
+      setLoading(false)
+    })
 
     return () => {
       active = false

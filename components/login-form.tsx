@@ -26,7 +26,6 @@ import {
 } from "@/components/ui/input-group"
 import { toast } from "./ui/toast"
 import { authClient } from "@/lib/auth-client"
-import { clearAuthToken } from "@/lib/auth-token"
 import { useRouter } from "next/navigation"
 
 function getSafeCallbackUrl(value?: string) {
@@ -64,7 +63,6 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
         return
       }
 
-      clearAuthToken()
       toast.add({
         title: "Welcome back",
         description: "You are signed in successfully.",

@@ -20,8 +20,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
-import { apiSend } from "@/lib/api-client"
-import type { BackendResponse } from "@/lib/types"
+import { createCheckoutSession } from "@/lib/actions/funding"
 
 type CheckoutSession = {
   sessionId: string
@@ -65,12 +64,12 @@ export function GiveFundDialog({ open, onOpenChange }: GiveFundDialogProps) {
     setError(null)
     setSubmitting(true)
     try {
-      const result = await apiSend<BackendResponse<CheckoutSession>>(
-        "/api/funding/checkout",
-        "POST",
-        { amount: numericAmount }
-      )
-      window.location.assign(result.data.url)
+      const result = await createCheckoutSession(numericAmount)
+      if (!result.success) {
+        throw new Error(result.error)
+      }
+      const session: CheckoutSession = result.data
+      window.location.assign(session.url)
     } catch (submitError) {
       const message =
         submitError instanceof Error

@@ -19,8 +19,8 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
-import { backendAuthSend } from "@/lib/backend-api"
-import type { BackendResponse, DonationRequest } from "@/lib/types"
+import { donateToRequest } from "@/lib/actions/donations"
+import type { DonationRequest } from "@/lib/types"
 
 type DonateDialogProps = {
   open: boolean
@@ -44,10 +44,10 @@ export function DonateDialog({
   async function handleConfirm() {
     setSubmitting(true)
     try {
-      await backendAuthSend<BackendResponse<DonationRequest>>(
-        `/donations/${request.id}/donate`,
-        "PATCH"
-      )
+      const result = await donateToRequest(request.id)
+      if (!result.success) {
+        throw new Error(result.error)
+      }
       toast.add({
         title: "Thank you for donating!",
         description: `The request for ${request.recipientName} is now in progress.`,

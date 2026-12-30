@@ -28,11 +28,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { DonateDialog } from "@/components/donations/donate-dialog"
 import { DonationStatusBadge } from "@/components/dashboard/donation-status-badge"
+import { getDonationRequest } from "@/lib/actions/donations"
 import { useSession } from "@/lib/auth-client"
-import { backendAuthFetch } from "@/lib/backend-api"
 import { formatDate, formatTime } from "@/lib/format"
 import { toDashboardUser } from "@/lib/session-user"
-import type { BackendResponse, DonationRequest } from "@/lib/types"
+import type { DonationRequest } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 function DetailItem({
@@ -79,21 +79,14 @@ export function PublicDonationRequestDetails() {
     if (!id || !hasSession) return
 
     let active = true
-    backendAuthFetch<BackendResponse<DonationRequest>>(`/donations/${id}`)
-      .then((result) => {
-        if (active) setState({ key, request: result.data })
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setState({
-            key,
-            error:
-              error instanceof Error
-                ? error.message
-                : "Failed to load donation request",
-          })
-        }
-      })
+    getDonationRequest(id).then((result) => {
+      if (!active) return
+      if (result.success) {
+        setState({ key, request: result.data })
+      } else {
+        setState({ key, error: result.error })
+      }
+    })
 
     return () => {
       active = false

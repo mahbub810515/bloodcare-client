@@ -178,3 +178,17 @@ export type ChatbotResponse = {
     reply: string
   }
 }
+
+export type ActionFieldError = {
+  field: string
+  message: string
+}
+
+export type ActionResult<T> =
+  | { success: true; data: T }
+  | {
+      success: false
+      error: string
+      status: number
+      fieldErrors?: ActionFieldError[]
+    }

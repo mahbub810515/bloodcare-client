@@ -9,7 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DonationRequestForm } from "@/components/dashboard/donation-request-form"
-import { apiFetch } from "@/lib/api-client"
+import { getDonationRequest } from "@/lib/actions/donations"
 import { useSession } from "@/lib/auth-client"
 import { toDashboardUser } from "@/lib/session-user"
 import type { DonationRequest } from "@/lib/types"
@@ -30,21 +30,14 @@ export default function EditDonationRequestPage() {
     if (!id || !hasSession) return
 
     let active = true
-    apiFetch<{ data: DonationRequest }>(`/api/donation-requests/${id}`)
-      .then((result) => {
-        if (active) setState({ id, request: result.data })
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setState({
-            id,
-            error:
-              error instanceof Error
-                ? error.message
-                : "Failed to load donation request",
-          })
-        }
-      })
+    getDonationRequest(id).then((result) => {
+      if (!active) return
+      if (result.success) {
+        setState({ id, request: result.data })
+      } else {
+        setState({ id, error: result.error })
+      }
+    })
 
     return () => {
       active = false

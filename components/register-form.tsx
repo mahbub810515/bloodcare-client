@@ -47,7 +47,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { authClient } from "@/lib/auth-client"
-import { clearAuthToken } from "@/lib/auth-token"
 import { useRouter } from "next/navigation"
 import { uploadToImgBB } from "@/lib/imgbb"
 import { toast } from "./ui/toast"
@@ -150,7 +149,6 @@ export function RegisterForm() {
         return;
       }
 
-      clearAuthToken()
       toast.add({
         title: "Registration success!",
         description: "Account created successfully!",

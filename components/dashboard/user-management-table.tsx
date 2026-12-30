@@ -29,7 +29,8 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { DeleteConfirmationDialog } from "@/components/dashboard/delete-confirmation-dialog"
-import { apiSend } from "@/lib/api-client"
+import { updateUserAccount } from "@/lib/actions/users"
+import type { UserRole, UserStatus } from "@/lib/constants"
 import { getInitials } from "@/lib/format"
 import type { User } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -43,7 +44,7 @@ type UserManagementTableProps = {
 
 type PendingAction = {
   user: User
-  body: { role: string } | { status: string }
+  body: { role?: UserRole; status?: UserStatus }
   title: string
   description: string
   confirmLabel: string
@@ -61,11 +62,13 @@ export function UserManagementTable({
   async function handleConfirm() {
     if (!pendingAction) return
     try {
-      await apiSend(
-        `/api/users/${pendingAction.user.id}`,
-        "PATCH",
+      const result = await updateUserAccount(
+        pendingAction.user.id,
         pendingAction.body
       )
+      if (!result.success) {
+        throw new Error(result.error)
+      }
       toast.add({
         title: "User updated",
         description: `${pendingAction.user.name}'s account was updated successfully.`,

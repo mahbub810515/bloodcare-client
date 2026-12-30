@@ -16,7 +16,6 @@ import {
   UserPlus,
 } from "lucide-react"
 
-import { clearAuthToken } from "@/lib/auth-token"
 import { signOut, useSession } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -163,7 +162,6 @@ export function Navbar() {
     try {
       await signOut()
     } finally {
-      clearAuthToken()
       setSigningOut(false)
       setMobileOpen(false)
       router.replace("/")

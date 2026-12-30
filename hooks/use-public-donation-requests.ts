@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 
-import { backendFetch } from "@/lib/backend-api"
+import { listPublicDonationRequests } from "@/lib/actions/donations"
 import type { BackendPageResponse, PublicDonationRequest } from "@/lib/types"
 
 export function usePublicDonationRequests(page: number, limit = 9) {
@@ -17,29 +17,14 @@ export function usePublicDonationRequests(page: number, limit = 9) {
 
   useEffect(() => {
     let active = true
-    const params = new URLSearchParams({
-      status: "pending",
-      page: String(page),
-      limit: String(limit),
+    listPublicDonationRequests({ page, limit }).then((result) => {
+      if (!active) return
+      if (result.success) {
+        setState({ key, page: result.data })
+      } else {
+        setState({ key, error: result.error })
+      }
     })
-
-    backendFetch<BackendPageResponse<PublicDonationRequest>>(
-      `/donations?${params.toString()}`
-    )
-      .then((result) => {
-        if (active) setState({ key, page: result })
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setState({
-            key,
-            error:
-              error instanceof Error
-                ? error.message
-                : "Failed to load donation requests",
-          })
-        }
-      })
 
     return () => {
       active = false

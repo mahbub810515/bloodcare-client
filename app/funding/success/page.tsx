@@ -12,8 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { confirmFundingSession } from "@/lib/server/funding"
-import { isStripeConfigured } from "@/lib/stripe"
+import { confirmFundingPayment } from "@/lib/actions/funding"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = {
@@ -31,12 +30,12 @@ export default async function FundingSuccessPage({
     : params.session_id
 
   let paymentConfirmed = false
-  if (sessionId && isStripeConfigured()) {
-    try {
-      const session = await confirmFundingSession(sessionId)
-      paymentConfirmed = session.payment_status === "paid"
-    } catch (error) {
-      console.error("Failed to confirm funding payment:", error)
+  if (sessionId) {
+    const result = await confirmFundingPayment(sessionId)
+    if (result.success && result.data.paid) {
+      paymentConfirmed = true
+    } else if (!result.success) {
+      console.error("Failed to confirm funding payment:", result.error)
     }
   }
 
@@ -55,7 +54,7 @@ export default async function FundingSuccessPage({
             <CardDescription className="text-sm leading-relaxed">
               {paymentConfirmed
                 ? "Your payment is confirmed and has been added to your funding history."
-                : "Your Stripe checkout was completed. Once Stripe confirms the payment through its verified webhook, the contribution will be added to your funding history."}
+                : "Your Stripe checkout was completed. If you completed payment, it will be added to your funding history shortly."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5 px-5 pb-7 sm:px-7">
@@ -75,7 +74,7 @@ export default async function FundingSuccessPage({
               <Clock3 className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" />
               <p>
                 If the record does not appear immediately, wait a moment and
-                refresh your funding history. Webhook confirmation can take a
+                refresh your funding history. Payment confirmation can take a
                 few seconds.
               </p>
             </div>

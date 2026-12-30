@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 
-import { apiFetch } from "@/lib/api-client"
+import { getDashboardStats } from "@/lib/actions/dashboard"
 import type { DashboardStats } from "@/lib/types"
 
 export function useDashboardStats(enabled = true) {
@@ -19,21 +19,14 @@ export function useDashboardStats(enabled = true) {
     if (!enabled) return
 
     let active = true
-    apiFetch<{ data: DashboardStats }>("/api/stats")
-      .then((result) => {
-        if (active) setState({ key, data: result.data })
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setState({
-            key,
-            error:
-              error instanceof Error
-                ? error.message
-                : "Failed to load dashboard statistics",
-          })
-        }
-      })
+    getDashboardStats().then((result) => {
+      if (!active) return
+      if (result.success) {
+        setState({ key, data: result.data })
+      } else {
+        setState({ key, error: result.error })
+      }
+    })
 
     return () => {
       active = false

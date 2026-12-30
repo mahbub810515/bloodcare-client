@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react"
 
-import { apiFetch } from "@/lib/api-client"
+import {
+  getFundingHistory,
+  getFundingStats,
+} from "@/lib/actions/funding"
 import type {
   BackendPageResponse,
-  BackendResponse,
   FundingRecord,
   FundingStats,
 } from "@/lib/types"
@@ -38,30 +40,14 @@ export function useFundingHistory({
     if (!enabled) return
 
     let active = true
-    const params = new URLSearchParams({
-      page: String(page),
-      limit: String(limit),
-      sortBy,
-      sortOrder,
+    getFundingHistory({ page, limit, sortBy, sortOrder }).then((result) => {
+      if (!active) return
+      if (result.success) {
+        setState({ key, page: result.data })
+      } else {
+        setState({ key, error: result.error })
+      }
     })
-
-    apiFetch<BackendPageResponse<FundingRecord>>(
-      `/api/funding?${params.toString()}`
-    )
-      .then((result) => {
-        if (active) setState({ key, page: result })
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setState({
-            key,
-            error:
-              error instanceof Error
-                ? error.message
-                : "Failed to load funding history",
-          })
-        }
-      })
 
     return () => {
       active = false
@@ -92,21 +78,14 @@ export function useFundingStats(enabled = true) {
     if (!enabled) return
 
     let active = true
-    apiFetch<BackendResponse<FundingStats>>("/api/funding/stats")
-      .then((result) => {
-        if (active) setState({ key, data: result.data })
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setState({
-            key,
-            error:
-              error instanceof Error
-                ? error.message
-                : "Failed to load funding statistics",
-          })
-        }
-      })
+    getFundingStats().then((result) => {
+      if (!active) return
+      if (result.success) {
+        setState({ key, data: result.data })
+      } else {
+        setState({ key, error: result.error })
+      }
+    })
 
     return () => {
       active = false

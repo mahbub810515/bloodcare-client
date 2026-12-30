@@ -38,7 +38,11 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-import { apiSend } from "@/lib/api-client"
+import { unwrapAction } from "@/lib/action-result"
+import {
+  createDonationRequest,
+  updateDonationRequest,
+} from "@/lib/actions/donations"
 import { BLOOD_GROUPS } from "@/lib/constants"
 import type { DonationRequest, DonationRequestPayload, User } from "@/lib/types"
 import { validateDonationRequestPayload } from "@/lib/validation"
@@ -127,7 +131,7 @@ export function DonationRequestForm({
     setSubmitting(true)
     try {
       if (mode === "create") {
-        await apiSend("/api/donation-requests", "POST", validation.data)
+        unwrapAction(await createDonationRequest(validation.data))
         toast.add({
           title: "Donation request created",
           description: "Your request is now pending and visible to donors.",
@@ -135,11 +139,7 @@ export function DonationRequestForm({
         router.push("/dashboard/my-donation-requests")
         router.refresh()
       } else if (request) {
-        await apiSend(
-          `/api/donation-requests/${request.id}`,
-          "PATCH",
-          validation.data
-        )
+        unwrapAction(await updateDonationRequest(request.id, validation.data))
         toast.add({
           title: "Donation request updated",
           description: "Your changes were saved successfully.",

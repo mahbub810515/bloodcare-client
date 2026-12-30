@@ -45,7 +45,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
 import { DeleteConfirmationDialog } from "@/components/dashboard/delete-confirmation-dialog"
 import { DonationStatusBadge } from "@/components/dashboard/donation-status-badge"
-import { apiFetch, apiSend } from "@/lib/api-client"
+import {
+  donateToRequest,
+  getDonationRequest,
+  updateDonationRequestStatus,
+} from "@/lib/actions/donations"
 import { useSession } from "@/lib/auth-client"
 import { formatDate, formatTime } from "@/lib/format"
 import { toDashboardUser } from "@/lib/session-user"
@@ -75,21 +79,14 @@ export default function DonationRequestDetailsPage() {
     if (!id || !hasSession) return
 
     let active = true
-    apiFetch<{ data: DonationRequest }>(`/api/donation-requests/${id}`)
-      .then((result) => {
-        if (active) setState({ key, request: result.data })
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setState({
-            key,
-            error:
-              error instanceof Error
-                ? error.message
-                : "Failed to load donation request",
-          })
-        }
-      })
+    getDonationRequest(id).then((result) => {
+      if (!active) return
+      if (result.success) {
+        setState({ key, request: result.data })
+      } else {
+        setState({ key, error: result.error })
+      }
+    })
 
     return () => {
       active = false
@@ -105,9 +102,10 @@ export default function DonationRequestDetailsPage() {
     if (!request) return
     setBusy("donate")
     try {
-      await apiSend(`/api/donation-requests/${request.id}`, "PATCH", {
-        action: "donate",
-      })
+      const result = await donateToRequest(request.id)
+      if (!result.success) {
+        throw new Error(result.error)
+      }
       toast.add({
         title: "Thank you for donating!",
         description: `The request for ${request.recipientName} is now in progress.`,
@@ -127,9 +125,13 @@ export default function DonationRequestDetailsPage() {
   async function handleStatusChange() {
     if (!request || !statusTarget) return
     try {
-      await apiSend(`/api/donation-requests/${request.id}`, "PATCH", {
-        status: statusTarget,
-      })
+      const result = await updateDonationRequestStatus(
+        request.id,
+        statusTarget
+      )
+      if (!result.success) {
+        throw new Error(result.error)
+      }
       toast.add({
         title:
           statusTarget === "done"

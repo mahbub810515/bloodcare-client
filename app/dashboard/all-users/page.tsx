@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { UserManagementTable } from "@/components/dashboard/user-management-table"
-import { apiFetch } from "@/lib/api-client"
+import { listUsers } from "@/lib/actions/users"
 import { useSession } from "@/lib/auth-client"
 import { toDashboardUser } from "@/lib/session-user"
 import type { User } from "@/lib/types"
@@ -42,19 +42,14 @@ export default function AllUsersPage() {
     if (!session?.user) return
 
     let active = true
-    apiFetch<{ data: User[] }>(`/api/users?status=${filter}`)
-      .then((result) => {
-        if (active) setState({ key, users: result.data })
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setState({
-            key,
-            error:
-              error instanceof Error ? error.message : "Failed to load users",
-          })
-        }
-      })
+    listUsers(filter).then((result) => {
+      if (!active) return
+      if (result.success) {
+        setState({ key, users: result.data })
+      } else {
+        setState({ key, error: result.error })
+      }
+    })
 
     return () => {
       active = false

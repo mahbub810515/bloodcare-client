@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 
-import { apiFetch } from "@/lib/api-client"
+import { listDonationRequests } from "@/lib/actions/donations"
 import type { DonationRequestsPage } from "@/lib/types"
 
 type UseDonationRequestsOptions = {
@@ -33,30 +33,14 @@ export function useDonationRequests({
     if (!enabled) return
 
     let active = true
-    const params = new URLSearchParams({
-      page: String(page),
-      limit: String(limit),
+    listDonationRequests({ scope, status, page, limit }).then((result) => {
+      if (!active) return
+      if (result.success) {
+        setState({ key, page: result.data })
+      } else {
+        setState({ key, error: result.error })
+      }
     })
-    if (status !== "all") params.set("status", status)
-    if (scope === "all") params.set("all", "true")
-
-    apiFetch<DonationRequestsPage>(
-      `/api/donation-requests?${params.toString()}`
-    )
-      .then((result) => {
-        if (active) setState({ key, page: result })
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setState({
-            key,
-            error:
-              error instanceof Error
-                ? error.message
-                : "Failed to load donation requests",
-          })
-        }
-      })
 
     return () => {
       active = false

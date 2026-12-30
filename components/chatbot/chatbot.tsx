@@ -5,7 +5,8 @@ import { Bot, Droplet, Loader2, MessageCircle, Send, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import type { ChatMessage, ChatbotRequest, ChatbotResponse } from "@/lib/types"
+import { sendChatMessage } from "@/lib/actions/chatbot"
+import type { ChatMessage } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 type UiMessage = ChatMessage & { id: string }
@@ -75,24 +76,12 @@ export function Chatbot() {
           content: messageContent,
         }))
 
-      const payload: ChatbotRequest = { messages: history }
-      const response = await fetch("/api/chatbot", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      })
-
-      const body = (await response.json().catch(() => null)) as
-        (Partial<ChatbotResponse> & { message?: string }) | null
-
-      if (!response.ok) {
-        throw new Error(
-          body?.message ||
-            "The assistant could not respond right now. Please try again."
-        )
+      const result = await sendChatMessage(history)
+      if (!result.success) {
+        throw new Error(result.error)
       }
 
-      const reply = body?.data?.reply?.trim()
+      const reply = result.data.reply.trim()
       if (!reply) {
         throw new Error(
           "The assistant returned an empty response. Please try again."

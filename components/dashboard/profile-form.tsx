@@ -42,8 +42,9 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
+import { unwrapAction } from "@/lib/action-result"
+import { updateCurrentUser } from "@/lib/actions/users"
 import { useSession } from "@/lib/auth-client"
-import { apiSend } from "@/lib/api-client"
 import { BLOOD_GROUPS } from "@/lib/constants"
 import { getInitials } from "@/lib/format"
 import { uploadToImgBB } from "@/lib/imgbb"
@@ -153,17 +154,15 @@ export function ProfileForm({ user }: ProfileFormProps) {
         ? await uploadToImgBB(avatarFile)
         : currentUser.image
 
-      const response = await apiSend<{ data: User }>(
-        "/api/users/me",
-        "PATCH",
-        {
+      const updated = unwrapAction(
+        await updateCurrentUser({
           ...validation.data,
           image: imageUrl ?? null,
-        }
+        })
       )
 
-      setCurrentUser(response.data)
-      resetFields(response.data)
+      setCurrentUser(updated)
+      resetFields(updated)
       setEditing(false)
       toast.add({
         title: "Profile updated",
